@@ -5,7 +5,7 @@
   var COURSES={genai:'生成式AI多媒體轉化與創作',promo:'AI驅動個人化促銷',line:'AI客服工具操作與回應管理',creative:'AI創意行銷素材生成'};
   // 已開放正式報名的課程：填寫意願送出後，直接帶到報名網站
   // 一次送出多門已開放的課程時不自動跳轉，只列出各課程的報名連結讓使用者點選
-  var REG_URL={'生成式AI多媒體轉化與創作':'https://www.niea-bizboost.tw/r/JosgKASUkoat','AI創意行銷素材生成':'https://www.niea-bizboost.tw/activity/db66d4ec-c51d-421c-949f-3e90b44df0b4'};
+  var REG_URL={'生成式AI多媒體轉化與創作':'https://www.niea-bizboost.tw/activity/5f2232ba-df3c-4519-98b4-10e1222af7a3','AI創意行銷素材生成':'https://www.niea-bizboost.tw/activity/db66d4ec-c51d-421c-949f-3e90b44df0b4'};
   var KEY='tc_ref', DAYS=30, ref='';
   var m=location.search.match(/[?&]ref=([^&#]*)/);
   if(m){
