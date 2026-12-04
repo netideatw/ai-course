@@ -169,6 +169,17 @@ window.RegDB = (function () {
       });
     },
 
+    // 管理員：設定錄取狀態（可一次多筆）；改狀態時清空通知時間，才能再寄新的通知
+    setAdmit: function (ids, admit) {
+      return client().from('registrations').update({ admit: admit || null, admit_sent_at: null }).in('id', ids).neq('admit', admit || '__none__').select('id').then(function (res) {
+        if (res.error && /admit/.test(res.error.message || '')) throw new Error('資料庫尚未加入錄取欄位，請先執行 supabase/migrations/20261204_admission.sql');
+        if (res.error) throw new Error('更新失敗：' + res.error.message);
+        // 原本尚未決定（空值）的資料，neq 不會選到，另外更新
+        return client().from('registrations').update({ admit: admit || null, admit_sent_at: null }).in('id', ids).is('admit', null).then(function (r2) {
+          if (r2.error) throw new Error('更新失敗：' + r2.error.message);
+        });
+      });
+    },
     // 管理員：名單可直接讀；新增／移除經由 manage-admins 函式（需要伺服器端權限）
     admins: function () { return client().from('admins').select('email,created_at,notify').order('created_at').then(ok) },
     setAdminNotify: function (email, on) { return client().from('admins').update({ notify: on }).eq('email', email).then(ok) },

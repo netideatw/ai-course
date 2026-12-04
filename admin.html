@@ -184,6 +184,18 @@ button.dl{font-weight:500;font-size:13px;max-width:100%;overflow:hidden;text-ove
 .crec{margin:0;font-size:14px;background:var(--accent-soft);color:var(--ink);border-radius:10px;padding:10px 14px}
 .crec b{font-size:17px}
 .cacts{display:flex;flex-wrap:wrap;gap:10px}
+.adm{font:inherit;font-size:13px;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+.adm.a-y{border-color:var(--ok);color:var(--ok);font-weight:700}
+.adm.a-w{border-color:#C77700;color:#C77700;font-weight:700}
+.adm.a-n{color:var(--muted)}
+.lst{display:block;width:max-content;font-family:inherit;font-size:11px;font-weight:700;border-radius:999px;padding:0 8px;margin-top:2px}
+.lst.o{background:var(--sunk);color:var(--muted)}
+.lst.n{background:var(--accent-soft);color:var(--accent)}
+.asent{display:block;font-size:11px;color:var(--ok);margin-top:2px;white-space:nowrap}
+.bulk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;background:var(--sunk);border-radius:10px;padding:8px 12px;margin-bottom:12px}
+.bulk select{font:inherit;font-size:14px}
+.cunsent{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:400!important}
+.cunsent input{width:auto!important}
 .cprog{margin-top:18px;padding:16px;background:var(--sunk);border-radius:12px;display:grid;gap:10px}
 .cprog b{color:var(--ink)}
 .cbar{height:10px;border-radius:999px;background:var(--line);overflow:hidden}
@@ -364,10 +376,12 @@ td.r,th.r{text-align:right;font-family:var(--f-num)}
         <select id="fB" aria-label="依課程篩選"><option value="*">全部課程</option><option>生成式AI多媒體轉化與創作</option><option>AI驅動個人化促銷</option><option>AI客服工具操作與回應管理</option><option>AI創意行銷素材生成</option></select>
         <select id="fM" aria-label="依上課方式篩選"><option value="*">全部上課方式</option><option>實體</option><option>線上</option></select>
         <select id="fN" aria-label="依報名堂數篩選"><option value="*">全部報名者</option><option value="multi">報名 2 堂以上</option><option value="one">只報名 1 堂</option></select>
+        <select id="fT" aria-label="依報名時間篩選"><option value="*">全部報名時間</option><option value="old">12/3（含）以前報名（舊名單）</option><option value="new">12/4 以後報名（新名單）</option><option value="today">今天報名</option><option value="7d">最近 7 天報名</option></select>
+        <select id="fA" aria-label="依錄取狀態篩選"><option value="*">全部錄取狀態</option><option>錄取</option><option>候補</option><option>未錄取</option><option value="none">尚未決定</option></select>
         <input type="hidden" id="fCombo" value="">
         <input id="fQ" type="search" placeholder="搜尋姓名、電話、Email、備註" aria-label="搜尋">
       </div>
-      <button id="csv">匯出 Excel（CSV）</button>
+      <div class="l"><button id="csv">匯出目前篩選（CSV）</button><button id="csvAll" class="pri">下載全部報名者資料</button></div>
     </div>
     <div class="multi" id="multiBox" hidden>
       <h3>報名 2 堂以上的課程組合</h3>
@@ -377,8 +391,9 @@ td.r,th.r{text-align:right;font-family:var(--f-num)}
       </table></div>
       <p class="hint">點一列可在下方名單只看這些人。</p>
     </div>
+    <div class="bulk"><span>把目前篩選的 <b id="bulkN">0</b> 人設為</span><select id="bulkA" aria-label="批次設定錄取狀態"><option>錄取</option><option>候補</option><option>未錄取</option><option value="">尚未決定</option></select><button type="button" id="bulkGo">套用</button><span class="muted">設好後到「寄通知信」選收件對象寄出錄取通知</span></div>
     <div class="tbl"><table>
-      <thead><tr><th>報名時間</th><th>課程</th><th>上課方式</th><th>姓名</th><th>電話</th><th>Email</th><th>推廣人</th><th>備註</th><th></th></tr></thead>
+      <thead><tr><th>報名時間</th><th>課程</th><th>上課方式</th><th>姓名</th><th>電話</th><th>Email</th><th>錄取狀態</th><th>推廣人</th><th>備註</th><th></th></tr></thead>
       <tbody id="rBody"></tbody>
     </table></div>
   </section>
@@ -449,12 +464,21 @@ td.r,th.r{text-align:right;font-family:var(--f-num)}
 
   <section class="card panel" id="panel-c" role="tabpanel" aria-labelledby="tab-c" hidden>
     <h2>寄通知信</h2>
-    <p class="hint" style="margin:-6px 0 16px">依課程寄信給填寫者，例如課程開放正式報名時。信件由系統信箱寄出，每人一封，收件人彼此看不到對方。</p>
+    <p class="hint" style="margin:-6px 0 16px">依課程寄信給填寫者，或只寄給錄取／候補／未錄取的人（錄取通知）。信件由系統信箱寄出，每人一封，收件人彼此看不到對方。</p>
     <form id="cForm" class="cform" novalidate>
       <div class="cgrid">
         <label><span>課程 <i>*</i></span><select name="batch"><option>生成式AI多媒體轉化與創作</option><option>AI驅動個人化促銷</option><option>AI客服工具操作與回應管理</option><option>AI創意行銷素材生成</option></select></label>
         <label>上課方式<select name="mode"><option value="">全部</option><option>實體</option><option>線上</option></select></label>
       </div>
+      <div class="cgrid">
+        <label>收件對象<select name="admit"><option value="">該課程全部填寫者</option><option value="錄取">錄取者（寄錄取通知）</option><option value="候補">候補者（寄候補通知）</option><option value="未錄取">未錄取者（寄未錄取通知）</option></select></label>
+        <label class="cunsent" id="cUnsentL" hidden><input type="checkbox" name="unsent" checked>只寄給還沒收過這個通知的人（避免重複寄）</label>
+      </div>
+      <div class="cgrid">
+        <label>報名時間<select name="when"><option value="">不限（全部報名者）</option><option value="old">12/3（含）以前報名的人（舊名單）</option><option value="new">12/4 以後報名的人（新名單）</option><option value="before">自訂：某天（含）以前報名的人</option><option value="after">自訂：某天之後報名的人（不含這天）</option></select></label>
+        <label id="cWhenL" hidden>日期<input name="when_date" type="date"></label>
+      </div>
+      <p class="hint" id="cAdmitHint" style="margin:-4px 0 0" hidden>錄取狀態在「報名名單」設定。切換收件對象會自動帶入對應的信件範本，請把上課資訊補進內容再寄出。</p>
       <p class="crec" id="cRec" role="status"></p>
       <div class="cgrid">
         <label><span>寄件人名稱 <i>*</i></span><input name="from_name" maxlength="60" value="次產業培訓班 AI實戰課程"></label>
@@ -598,7 +622,7 @@ td.r,th.r{text-align:right;font-family:var(--f-num)}
 </dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="assets/regdb.js?v=9"></script>
+<script src="assets/regdb.js?v=10"></script>
 <script>
 (function(){
   var SITE=location.href.replace(/admin\.html.*$/,'').replace(/[?#].*$/,'');
@@ -722,19 +746,28 @@ td.r,th.r{text-align:right;font-family:var(--f-num)}
   var cJob=null;
   function cVals(){
     var f=$('cForm').elements,o={};
-    ['batch','mode','from_name','reply_to','subject','body','link_url','link_text'].forEach(function(k){o[k]=f[k].value.trim()});
+    ['batch','mode','admit','when','when_date','from_name','reply_to','subject','body','link_url','link_text'].forEach(function(k){o[k]=f[k].value.trim()});
+    o.unsent=!!(o.admit&&f.unsent.checked);
+    // 舊名單／新名單以 2026/12/3 為界（12/4 起報名表改為經濟部資料格式）
+    if(o.when==='old'||o.when==='new'){o.when=o.when==='old'?'before':'after';o.when_date='2026-12-03'}
+    if(!o.when||!o.when_date){o.when='';o.when_date=''}
     return o;
   }
   function cRecipients(){
     var v=cVals(),seen={};
     return regs.filter(function(r){
       if(r.batch!==v.batch||(v.mode&&r.mode!==v.mode))return false;
+      if(v.admit&&(r.admit!==v.admit||(v.unsent&&r.admit_sent_at)))return false;
+      if(v.when){var d=twDay(r.created_at);if(v.when==='before'?d>v.when_date:d<=v.when_date)return false}
       var e=String(r.email).toLowerCase();if(seen[e])return false;seen[e]=1;return true;
     });
   }
+  // 台灣時間的日期 YYYY-MM-DD
+  function twDay(t){return new Date(new Date(t).getTime()+8*36e5).toISOString().slice(0,10)}
+  function whenText(w,d){if(!w||!d)return '';var t=d.replace(/^\d{4}-0?(\d+)-0?(\d+)$/,'$1/$2');if(d==='2026-12-03')return w==='before'?'12/3（含）以前報名（舊名單）':'12/4 以後報名（新名單）';return t+(w==='before'?'（含）以前報名':' 之後報名（不含當天）')}
   function cShowRec(){
     var n=cRecipients().length,v=cVals();
-    $('cRec').innerHTML='收件人：<b class="num">'+n+'</b> 位（'+esc(v.batch)+'・'+(v.mode?esc(v.mode):'實體與線上')+'）';
+    $('cRec').innerHTML='收件人：<b class="num">'+n+'</b> 位（'+esc(v.batch)+'・'+(v.mode?esc(v.mode):'實體與線上')+'・'+(v.admit?esc(v.admit)+'者'+(v.unsent?'，未通知過':''):'全部填寫者')+(v.when?'・'+esc(whenText(v.when,v.when_date)):'')+'）';
   }
   function cMsg(t,bad){var m=$('cMsg');m.className='msg '+(bad?'bad':'ok');m.textContent=t}
   function cCheck(){
@@ -753,7 +786,7 @@ td.r,th.r{text-align:right;font-family:var(--f-num)}
     }).then(function(list){
       $('cBody').innerHTML=list.length?list.map(function(b){
         var c=b.c,left=c.pending+c.sending;
-        return '<tr><td class="num">'+fmt(b.created_at)+'</td><td>'+esc(b.batch)+(b.mode?'<br><span class="muted">'+esc(b.mode)+'</span>':'')+'</td><td>'+esc(b.subject)+'</td><td>'+esc(b.from_name)+'</td>'+
+        return '<tr><td class="num">'+fmt(b.created_at)+'</td><td>'+esc(b.batch)+(b.mode||b.admit||b.reg_before||b.reg_after?'<br><span class="muted">'+esc([b.mode,b.admit&&b.admit+'者',b.reg_before&&whenText('before',b.reg_before),b.reg_after&&whenText('after',b.reg_after)].filter(Boolean).join('・'))+'</span>':'')+'</td><td>'+esc(b.subject)+'</td><td>'+esc(b.from_name)+'</td>'+
           '<td class="num">已寄 '+c.sent+'／'+b.total+(c.failed?'<br><span style="color:var(--no)">失敗 '+c.failed+'</span>':'')+(left?'<br><span class="muted">待寄 '+left+'</span>':'')+'</td>'+
           '<td class="acts">'+(c.pending?'<button type="button" data-cgo="'+esc(b.id)+'" data-ctotal="'+b.total+'">繼續寄送</button> ':'')+(c.failed?'<button type="button" data-cfail="'+esc(b.id)+'">查看失敗</button>':'')+'</td></tr>';
       }).join(''):'<tr><td colspan="6" class="empty">還沒有寄送紀錄</td></tr>';
@@ -777,14 +810,32 @@ td.r,th.r{text-align:right;font-family:var(--f-num)}
           cProgress(c,total,c.paused==='daily_limit'?'已達今日寄信上限（約 450 封），請明天按「繼續寄送」':'Gmail 暫時限制寄信，請稍後按「繼續寄送」');
           $('cResume').hidden=false;
         }else cProgress(c,total,c.failed?'寄送完成，有部分失敗':'全部寄送完成');
-        loadMail();
+        RegDB.list().then(function(l){regs=l;render();loadMail()},loadMail);
       },function(e){
         if(++fails<3){setTimeout(step,3000);return}
         $('cProgT').textContent='寄送中斷：'+e.message;$('cResume').hidden=false;loadMail();
       });
     })();
   }
-  ['batch','mode'].forEach(function(k){$('cForm').elements[k].addEventListener('change',cShowRec)});
+  ['batch','mode','unsent','when_date'].forEach(function(k){$('cForm').elements[k].addEventListener('change',cShowRec)});
+  // 報名時間：預設日期為昨天（例如寄給舊名單）
+  $('cForm').elements.when.addEventListener('change',function(){
+    var f=$('cForm').elements;$('cWhenL').hidden=!(f.when.value==='before'||f.when.value==='after');
+    if(!$('cWhenL').hidden&&!f.when_date.value)f.when_date.value=twDay(Date.now()-864e5);
+    cShowRec();
+  });
+  // 收件對象切換時帶入對應範本
+  var TPL={
+    '':{subject:'【開放報名】{課程} 已開放正式報名',body:$('cForm').elements.body.value,link_text:'前往報名'},
+    '錄取':{subject:'【錄取通知】{課程}',body:'{姓名} 您好：\n\n恭喜您錄取「{課程}」！\n\n上課資訊如下：\n・上課日期：\n・上課時間：\n・上課地點：\n・注意事項：\n\n請準時出席。如無法參加，請儘早回覆或來電告知，以便通知候補學員遞補。',link_text:'查看課程資訊'},
+    '候補':{subject:'【候補通知】{課程}',body:'{姓名} 您好：\n\n感謝您報名「{課程}」。由於報名踴躍，您目前列為候補學員。\n\n若有錄取學員放棄名額，我們將依序通知您遞補，請留意後續來信。',link_text:'查看課程資訊'},
+    '未錄取':{subject:'【甄選結果通知】{課程}',body:'{姓名} 您好：\n\n感謝您報名「{課程}」。由於名額有限，很遺憾本次未能錄取您。\n\n後續若有其他課程開放，歡迎再次報名。',link_text:'查看課程資訊'}
+  };
+  $('cForm').elements.admit.addEventListener('change',function(){
+    var f=$('cForm').elements,a=f.admit.value,t=TPL[a];
+    f.subject.value=t.subject;f.body.value=t.body;f.link_text.value=t.link_text;f.link_url.value='';
+    $('cUnsentL').hidden=!a;$('cAdmitHint').hidden=!a;cShowRec();
+  });
   $('cTest').addEventListener('click',function(){
     var bad=cCheck();if(bad){cMsg(bad,1);return}
     var b=this,v=cVals();v.action='test';b.disabled=true;$('cMsg').textContent='';
@@ -795,7 +846,7 @@ td.r,th.r{text-align:right;font-family:var(--f-num)}
     var bad=cCheck();if(bad){cMsg(bad,1);return}
     var v=cVals(),n=cRecipients().length;
     if(!n){cMsg('這個條件沒有任何收件人',1);return}
-    if(!confirm('確定寄出？\n\n課程：'+v.batch+'\n上課方式：'+(v.mode||'全部')+'\n收件人：'+n+' 位\n主旨：'+v.subject+'\n\n寄出後無法收回。'))return;
+    if(!confirm('確定寄出？\n\n課程：'+v.batch+'\n上課方式：'+(v.mode||'全部')+'\n收件對象：'+(v.admit?v.admit+'者'+(v.unsent?'（未通知過）':''):'全部填寫者')+(v.when?'\n報名時間：'+whenText(v.when,v.when_date):'')+'\n收件人：'+n+' 位\n主旨：'+v.subject+'\n\n寄出後無法收回。'))return;
     var btn=e.target.querySelector('button[type=submit]');btn.disabled=true;$('cMsg').textContent='';
     v.action='create';
     RegDB.broadcast(v).then(function(r){cRun(r.id,r.total)},function(err){cMsg(err.message,1)}).then(function(){btn.disabled=false});
@@ -1014,6 +1065,9 @@ td.r,th.r{text-align:right;font-family:var(--f-num)}
       if(c!=='*'&&(r.ref||'')!==c)return false;
       if(bt!=='*'&&r.batch!==bt)return false;
       if($('fM').value!=='*'&&r.mode!==$('fM').value)return false;
+      var ft=$('fT').value;if(ft!=='*'){var dd=twDay(r.created_at),td=twDay(Date.now());
+        if(ft==='old'?dd>'2026-12-03':ft==='new'?dd<='2026-12-03':ft==='today'?dd!==td:dd<twDay(Date.now()-6*864e5))return false}
+      var fa=$('fA').value;if(fa==='none'?!!r.admit:(fa!=='*'&&r.admit!==fa))return false;
       if(q&&[r.name,r.phone,r.email,r.note||''].join(' ').toLowerCase().indexOf(q)<0)return false;
       return true;
     });
@@ -1027,13 +1081,25 @@ td.r,th.r{text-align:right;font-family:var(--f-num)}
     }
     return l;
   }
+  function admitSel(r){
+    var a=r.admit||'',cls=a==='錄取'?'a-y':a==='候補'?'a-w':a==='未錄取'?'a-n':'';
+    return '<select class="adm '+cls+'" data-admit="'+esc(r.id)+'" aria-label="'+esc(r.name)+' 的錄取狀態">'+
+      ['','錄取','候補','未錄取'].map(function(o){return '<option value="'+o+'"'+(o===a?' selected':'')+'>'+(o||'尚未決定')+'</option>'}).join('')+'</select>'+
+      (r.admit_sent_at?'<span class="asent">✓ 已通知 '+fmt(r.admit_sent_at)+'</span>':'');
+  }
+  function setAdmit(ids,a){
+    return RegDB.setAdmit(ids,a).then(function(){
+      regs.forEach(function(r){if(ids.indexOf(r.id)>=0&&(r.admit||'')!==a){r.admit=a||null;r.admit_sent_at=null}});
+      renderList();
+    },function(e){alert(e.message);renderList()});
+  }
   function renderList(){
     var l=filtered();
-    $('rCnt').textContent=l.length;
+    $('rCnt').textContent=l.length;$('bulkN').textContent=l.length;
     $('rBody').innerHTML=l.length?l.map(function(r){
-      return '<tr><td class="num">'+fmt(r.created_at)+'</td><td class="cbt">'+esc(r.batch||'—')+'</td><td>'+esc(r.mode||'—')+'</td><td><b>'+esc(r.name)+'</b>'+(r._n>1?'<span class="nb" title="'+esc(personOf(r).batches.map(shortName).join('、'))+'">共 '+r._n+' 堂</span>':'')+'</td><td class="num">'+esc(r.phone)+'</td><td>'+esc(r.email)+'</td>'+
-        '<td>'+esc(pname(r.ref))+'</td><td class="note"><div class="nt">'+esc(r.note||'')+'</div><button type="button" data-note="'+esc(r.id)+'">'+(r.note?'編輯':'新增備註')+'</button></td><td class="acts"><button type="button" data-view="'+esc(r.id)+'">詳細</button> <button type="button" class="del" data-del="'+esc(r.id)+'">刪除</button></td></tr>';
-    }).join(''):'<tr><td colspan="9" class="empty">目前沒有報名資料</td></tr>';
+      return '<tr><td class="num">'+fmt(r.created_at)+'<span class="lst '+(twDay(r.created_at)>'2026-12-03'?'n':'o')+'">'+(twDay(r.created_at)>'2026-12-03'?'新名單':'舊名單')+'</span></td><td class="cbt">'+esc(r.batch||'—')+'</td><td>'+esc(r.mode||'—')+'</td><td><b>'+esc(r.name)+'</b>'+(r._n>1?'<span class="nb" title="'+esc(personOf(r).batches.map(shortName).join('、'))+'">共 '+r._n+' 堂</span>':'')+'</td><td class="num">'+esc(r.phone)+'</td><td>'+esc(r.email)+'</td>'+
+        '<td>'+admitSel(r)+'</td><td>'+esc(pname(r.ref))+'</td><td class="note"><div class="nt">'+esc(r.note||'')+'</div><button type="button" data-note="'+esc(r.id)+'">'+(r.note?'編輯':'新增備註')+'</button></td><td class="acts"><button type="button" data-view="'+esc(r.id)+'">詳細</button> <button type="button" class="del" data-del="'+esc(r.id)+'">刪除</button></td></tr>';
+    }).join(''):'<tr><td colspan="10" class="empty">目前沒有報名資料</td></tr>';
     var c=$('fRef').value,chip=$('fChip');
     chip.hidden=c==='*';chip.textContent='只顯示：'+pname(c)+' ✕';chip.setAttribute('aria-label','清除推廣人篩選（目前：'+pname(c)+'）');
     document.querySelectorAll('#pBody tr').forEach(function(tr){tr.classList.toggle('sel',tr.dataset.code===c)});
@@ -1069,7 +1135,7 @@ td.r,th.r{text-align:right;font-family:var(--f-num)}
     $('fRef').value=tr.dataset.code;$('fQ').value='';renderList();tab('r');
   });
   function view(r){
-    var rows=[['報名時間',fmt(r.created_at)],['報名課程',r.batch||'—'],['上課方式',r.mode||'—'],['姓名',r.name],['性別',r.gender||'—'],['出生年月日',r.birthday||'—'],['身分證字號',r.id_no||'—'],['Email',r.email],['手機號碼',r.phone],['通訊地址',r.address||'—'],['公司名稱',r.company||'—'],['公司統編',r.tax_id||'—'],['推廣人',pname(r.ref)+(r.ref?'（'+r.ref+'）':'')],['報名來源頁',r.page?pageName(r.page):'—（未記錄）'],['備註',r.note||'—'],
+    var rows=[['報名時間',fmt(r.created_at)],['報名課程',r.batch||'—'],['上課方式',r.mode||'—'],['姓名',r.name],['性別',r.gender||'—'],['出生年月日',r.birthday||'—'],['身分證字號',r.id_no||'—'],['Email',r.email],['手機號碼',r.phone],['通訊地址',r.address||'—'],['公司名稱',r.company||'—'],['公司統編',r.tax_id||'—'],['推廣人',pname(r.ref)+(r.ref?'（'+r.ref+'）':'')],['報名來源頁',r.page?pageName(r.page):'—（未記錄）'],['備註',r.note||'—'],['錄取狀態',r.admit||'尚未決定'],['錄取狀態通知',r.admit_sent_at?'已寄出 '+fmt(r.admit_sent_at):'尚未寄出'],
       ['此人報名的課程',personOf(r).batches.map(shortName).join('、')+'（共 '+personOf(r).batches.length+' 堂）']];
     $('dBody').innerHTML='<dl>'+rows.map(function(x){return '<dt>'+x[0]+'</dt><dd>'+esc(x[1])+'</dd>'}).join('')+'</dl>';
     if(!$('dlg').open)$('dlg').showModal();
@@ -1119,6 +1185,20 @@ td.r,th.r{text-align:right;font-family:var(--f-num)}
   $('fChip').addEventListener('click',function(){$('fRef').value='*';renderList()});
   $('fB').addEventListener('change',renderList);
   $('fM').addEventListener('change',renderList);
+  $('fA').addEventListener('change',renderList);
+  $('fT').addEventListener('change',renderList);
+  $('rBody').addEventListener('change',function(e){
+    var s=e.target.closest('[data-admit]');if(!s)return;
+    var r=regs.find(function(x){return x.id===s.dataset.admit});
+    if(r&&r.admit_sent_at&&!confirm(r.name+' 已寄過「'+r.admit+'」通知。\n改成「'+(s.value||'尚未決定')+'」後，可再寄新的通知給他。確定修改？')){renderList();return}
+    s.disabled=true;setAdmit([s.dataset.admit],s.value);
+  });
+  $('bulkGo').addEventListener('click',function(){
+    var l=filtered(),a=$('bulkA').value;if(!l.length){alert('目前篩選沒有任何報名者');return}
+    var sent=l.filter(function(r){return r.admit_sent_at&&(r.admit||'')!==a}).length;
+    if(!confirm('把目前篩選的 '+l.length+' 人設為「'+(a||'尚未決定')+'」？'+(sent?'\n\n其中 '+sent+' 人已寄過其他狀態的通知，修改後可再寄新的通知。':'')))return;
+    var b=this;b.disabled=true;setAdmit(l.map(function(r){return r.id}),a).then(function(){b.disabled=false});
+  });
   function setMulti(v,combo){
     $('fN').value=v;$('fCombo').value=combo||'';
     renderMulti();renderList();
@@ -1150,11 +1230,17 @@ td.r,th.r{text-align:right;font-family:var(--f-num)}
       m.classList.add('ok');m.textContent=res&&res.existed?'已加入，此 Email 原本就有帳號，已寄信通知對方用原密碼登入。':'已加入，設定密碼信已寄到 '+em+'。';f.reset();load();
     },function(err){m.classList.add('bad');m.textContent=err.message}).then(function(){btn.disabled=false});
   });
-  $('csv').addEventListener('click',function(){
-    var head=['報名時間','報名課程','上課方式','姓名','性別','出生年月日','身分證字號','Email','手機號碼','通訊地址','公司名稱','公司統編','推廣人','推廣代碼','報名來源頁','備註','此人報名堂數','此人報名的課程'];
-    var lines=[head].concat(filtered().map(function(r){return [fmt(r.created_at),r.batch||'',r.mode||'',r.name,r.gender||'',r.birthday||'',r.id_no||'',r.email,r.phone,r.address||'',r.company||'',r.tax_id||'',pname(r.ref),r.ref||'',r.page?pageName(r.page):'',r.note||'',personOf(r).batches.length,personOf(r).batches.join('、')]}));
-    var csv='﻿'+lines.map(function(row){return row.map(function(v){v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')}).join('\r\n');
-    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='報名名單.csv';a.click();
+  // 報名者資料 CSV：all=true 時不套用任何篩選，下載全部
+  function regCsv(list,file){
+    var head=['報名時間','名單','報名課程','上課方式','姓名','性別','出生年月日','身分證字號','Email','手機號碼','通訊地址','公司名稱','公司統編','錄取狀態','錄取狀態通知寄出時間','推廣人','推廣代碼','報名來源頁','備註','此人報名堂數','此人報名的課程'];
+    var lines=[head].concat(list.map(function(r){return [fmt(r.created_at),twDay(r.created_at)>'2026-12-03'?'新名單':'舊名單',r.batch||'',r.mode||'',r.name,r.gender||'',r.birthday||'',r.id_no||'',r.email,r.phone,r.address||'',r.company||'',r.tax_id||'',r.admit||'',r.admit_sent_at?fmt(r.admit_sent_at):'',pname(r.ref),r.ref||'',r.page?pageName(r.page):'',r.note||'',personOf(r).batches.length,personOf(r).batches.join('、')]}));
+    download(file,toCsv(lines));
+  }
+  $('csv').addEventListener('click',function(){regCsv(filtered(),'報名名單（篩選）.csv')});
+  $('csvAll').addEventListener('click',function(){
+    var b=this;b.disabled=true;
+    // 重新讀取，確保是最新的完整資料
+    RegDB.list().then(function(l){regs=l;render();var d=new Date();regCsv(regs,'報名者資料_全部_'+d.getFullYear()+('0'+(d.getMonth()+1)).slice(-2)+('0'+d.getDate()).slice(-2)+'.csv')},function(){alert('讀取資料失敗，請重新整理後再試。')}).then(function(){b.disabled=false});
   });
   function toCsv(lines){return '﻿'+lines.map(function(row){return row.map(function(v){v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')}).join('\r\n')}
   function download(name,text){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));a.download=name;a.click()}
