@@ -244,3 +244,6 @@ footer a{color:inherit;text-decoration:none}
 .url-row{display:flex;gap:8px;align-items:center;width:100%}
 .url-row .url{flex:1;min-width:0;font-size:13px;word-break:break-all;text-align:left;background:var(--sunk);border-radius:8px;padding:8px 10px;color:var(--accent)}
 .url-row .copy{flex:none;font:inherit;font-size:13px;font-weight:700;padding:8px 12px;border-radius:8px;border:1.5px solid var(--accent);background:transparent;color:var(--accent);cursor:pointer}
+/* 課程勾選：顯示核取方塊 */
+.pick.chk input{position:absolute;opacity:1;inset:auto;left:16px;top:16px;width:22px;height:22px;accent-color:var(--accent);z-index:1}
+.pick.chk span{padding-left:50px}
