@@ -1,4 +1,4 @@
-/* 全站共用：推廣追蹤、瀏覽統計、課程開關；首頁另有意願表單。
+/* 全站共用：推廣追蹤、瀏覽統計、課程開關；首頁另有報名表單。
    推廣連結 …/?ref=代碼：進站時記住代碼 30 天，填表時一併送出。
    Storage 名稱與原課程網站分開：同一個 github.io 網域會共用 localStorage */
 (function(){
@@ -65,10 +65,10 @@
         var inp=f.querySelector('[name=batch][value="'+b.name+'"]');if(!inp)return;
         inp.disabled=true;inp.checked=false;
         var lab=inp.closest('label');lab.classList.add('closed');
-        lab.querySelector('small.st').textContent='已額滿，意願調查已截止';
+        lab.querySelector('small.st').textContent='已額滿，報名已截止';
       });
       if(f&&list.length&&!openCount){
-        document.getElementById('regCard').innerHTML='<div class="done"><h3>本期意願調查已全數額滿</h3><p>感謝您的關注！如有疑問，歡迎來電 02-2332-8558 #355 洽詢朱小姐。</p></div>';
+        document.getElementById('regCard').innerHTML='<div class="done"><h3>本期報名已全數額滿</h3><p>感謝您的關注！如有疑問，歡迎來電 02-2332-8558 #355 洽詢朱小姐。</p></div>';
       }
     },function(){});
   });
@@ -128,17 +128,17 @@
     function names(l){return l.map(function(b){return '「'+b+'」'}).join('、')}
     // 所選課程都已用相同 Email 或電話填過：提醒不需重複填寫
     function showDup(d,list){
-      btn.disabled=false;btn.textContent='送出意願';
+      btn.disabled=false;btn.textContent='送出報名';
       var one=list.length===1;
       var box=document.createElement('div');box.id='dupMsg';box.className='dup';box.setAttribute('role','alert');
-      box.innerHTML='<b>您已經填過'+(one?'這門課':'所選的課程')+'了，不需要重複填寫</b><p>系統查到相同的'+(d.email&&d.phone?' Email 與電話 ':d.email?' Email ':d.phone?'電話':' Email 或電話 ')+'已有'+esc(names(list))+'的意願紀錄。經濟部公告後會進行徵選，錄取後將另外通知上課（找不到信請看垃圾郵件匣）。</p><p>如需更改資料，或確認不是您本人填寫，請洽朱小姐：02-2332-8558 #355。</p>';
+      box.innerHTML='<b>您已經報名過'+(one?'這門課':'所選的課程')+'了，不需要重複報名</b><p>系統查到相同的'+(d.email&&d.phone?' Email 與電話 ':d.email?' Email ':d.phone?'電話':' Email 或電話 ')+'已有'+esc(names(list))+'的報名紀錄。經濟部公告後會進行徵選，錄取後將另外通知上課（找不到信請看垃圾郵件匣）。</p><p>如需更改資料，或確認不是您本人報名，請洽朱小姐：02-2332-8558 #355。</p>';
       btn.parentNode.insertBefore(box,btn);
       box.scrollIntoView({behavior:'smooth',block:'center'});
     }
     function done(ok,skip){
-      document.getElementById('regCard').innerHTML='<div class="done"><span class="ok-ic" aria-hidden="true">✓</span><h3>感謝您的填寫！</h3><p>我們已收到您對'+esc(names(ok))+'的意願。經濟部公告後會進行徵選，錄取後將另外通知上課。</p>'+
+      document.getElementById('regCard').innerHTML='<div class="done"><span class="ok-ic" aria-hidden="true">✓</span><h3>感謝您的報名！</h3><p>我們已收到您對'+esc(names(ok))+'的報名資料，已完成報名登記。經濟部公告後會進行徵選，錄取後將另外通知上課。</p>'+
         (skip.length?'<p>'+esc(names(skip))+'您先前已經填過，這次不重複登記。</p>':'')+
-        '<p>還想填其他課程？<a href="index.html#apply" onclick="location.reload()">再填一次</a></p><p class="mail-tip"><b>📧 確認信已寄到您填寫的 Email</b>'+(ok.length>1?'所有課程合併在同一封信，':'')+'若幾分鐘內沒有收到，請到信箱的「垃圾郵件」或「促銷內容」資料夾找找看，並將寄件者設為「非垃圾郵件」，以免錯過錄取通知。</p></div>';
+        '<p>還想報名其他課程？<a href="index.html#apply" onclick="location.reload()">再報名一門</a></p><p class="mail-tip"><b>📧 確認信已寄到您填寫的 Email</b>'+(ok.length>1?'所有課程合併在同一封信，':'')+'若幾分鐘內沒有收到，請到信箱的「垃圾郵件」或「促銷內容」資料夾找找看，並將寄件者設為「非垃圾郵件」，以免錯過錄取通知。</p></div>';
       document.getElementById('apply').scrollIntoView({behavior:'smooth'});
     }
     // 逐門課送出（一門課一筆資料），已填過的課程略過
@@ -158,7 +158,7 @@
           return;
         }
         if(skip.length&&!failed.length){showDup(dupInfo||{},skip);return}
-        btn.disabled=false;btn.textContent='送出意願';
+        btn.disabled=false;btn.textContent='送出報名';
         alert('送出失敗：所選課程可能剛額滿關閉，請重新整理頁面確認；或來電 02-2332-8558 #355 洽詢朱小姐。');
       });
     }
