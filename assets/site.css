@@ -233,3 +233,14 @@ footer a{color:inherit;text-decoration:none}
 .links a[aria-current="page"]{color:var(--accent);font-weight:700}
 .pick-card .where{font-size:13px;color:var(--muted)}
 @media (max-width:760px){.info-card dl{grid-template-columns:1fr;gap:2px}.info-card dd{margin-bottom:10px}}
+.fld .hint{font-size:13px;color:var(--muted);margin-top:-4px}
+.pdpa-t{font-size:15px;color:var(--ink)}
+.pdpa-box{max-height:220px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:13px;color:var(--muted);line-height:1.7}
+.pdpa-box p{margin:0 0 6px}
+.pdpa-box ol{margin:0 0 10px;padding-left:1.6em;display:grid;gap:4px}
+.pdpa-box:focus{outline:2px solid var(--accent);outline-offset:2px}
+.reg-url{display:grid;gap:8px;justify-items:center;width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px}
+.reg-url>b{color:var(--ink)}
+.url-row{display:flex;gap:8px;align-items:center;width:100%}
+.url-row .url{flex:1;min-width:0;font-size:13px;word-break:break-all;text-align:left;background:var(--sunk);border-radius:8px;padding:8px 10px;color:var(--accent)}
+.url-row .copy{flex:none;font:inherit;font-size:13px;font-weight:700;padding:8px 12px;border-radius:8px;border:1.5px solid var(--accent);background:transparent;color:var(--accent);cursor:pointer}

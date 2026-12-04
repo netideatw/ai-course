@@ -100,14 +100,23 @@
   f.addEventListener('submit',function(e){
     e.preventDefault();
     var phone=val('phone').replace(/[\s()-]/g,'');
+    var idNo=val('id_no').toUpperCase().replace(/\s/g,''),bday=val('birthday'),gender=f.querySelector('[name=gender]:checked');
+    var company=val('company'),taxId=val('tax_id').replace(/\s/g,'');
+    if(/^(無|没有|沒有|none|n\/a)$/i.test(company))company='無';
+    if(/^(無|没有|沒有|none|n\/a)$/i.test(taxId))taxId='無';
     var batches=[].map.call(f.querySelectorAll('[name=batch]:checked'),function(x){return x.value}),mode=f.querySelector('[name=mode]:checked');
     var checks=[
       err('batch',batches.length?'':'請選擇有興趣的課程（可複選）'),
       err('mode',mode?'':'請選擇上課方式'),
       err('name',val('name')?'':'請填寫姓名'),
+      err('gender',gender?'':'請選擇性別'),
+      err('birthday',validBday(bday)?'':'請填寫正確的出生年月日（西元）'),
+      err('id_no',validId(idNo)?'':'身分證字號格式不正確，請再確認'),
+      err('phone',/^09\d{8}$/.test(phone)?'':'請填寫正確的手機號碼，09 開頭 10 碼'),
       err('email',/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('email'))?'':'Email 格式不正確'),
-      err('phone',/^0\d{8,9}$/.test(phone)?'':'請填寫正確的電話號碼，手機為 09 開頭 10 碼'),
-      err('agree',f.elements.agree.checked?'':'請勾選同意個人資料蒐集聲明')
+      err('address',val('address').length>=5?'':'請填寫通訊地址'),
+      err('tax_id',!taxId||taxId==='無'||/^\d{8}$/.test(taxId)?'':'統編為 8 位數字（選填，沒有可不填）'),
+      err('agree',f.elements.agree.checked?'':'請勾選同意個人資料蒐集告知事項')
     ];
     if(!checks.every(Boolean)){
       var first=f.querySelector('[aria-invalid="true"]');
@@ -118,33 +127,30 @@
     var btn=f.querySelector('button[type=submit]');btn.disabled=true;btn.textContent='送出中…';
     var old=document.getElementById('dupMsg');if(old)old.remove();
     function names(l){return l.map(function(b){return '「'+b+'」'}).join('、')}
-    // 送出（或已填過）的課程中有已開放報名的：只有一門時顯示按鈕並自動跳轉；
-    // 兩門以上時不跳轉，列出每門課的報名連結讓使用者自行點選
+    // 送出（或已填過）的課程中有已開放報名的：列出每門課的正式報名網址（可點、可複製），
+    // 不自動跳轉，讓使用者看得到、記得下網址
     function regGo(list){
       var cs=list.filter(function(b,i){return REG_URL[b]&&list.indexOf(b)===i});if(!cs.length)return '';
-      if(cs.length===1){
-        var url=REG_URL[cs[0]];
-        setTimeout(function(){location.href=url},4000);
-        return '<div class="reg-go"><p><b>「'+esc(cs[0])+'」已開放報名！</b>4 秒後將自動帶您前往報名網站，請在該網站完成報名，才算取得上課資格。</p><p><a class="btn hot" href="'+esc(url)+'">立即前往報名網站</a></p></div>';
-      }
-      return '<div class="reg-go"><p><b>'+esc(names(cs))+'已開放報名！</b>每門課需分別報名，請點下方按鈕前往報名網站，在該網站完成報名，才算取得上課資格。</p>'+
-        cs.map(function(c){return '<p><a class="btn hot" href="'+esc(REG_URL[c])+'" target="_blank" rel="noopener">報名「'+esc(c)+'」</a></p>'}).join('')+'</div>';
+      return '<div class="reg-go"><p><b>'+esc(names(cs))+'已開放報名！</b>'+(cs.length>1?'每門課需分別報名，':'')+'請到下方報名網站完成報名，才算取得上課資格。報名網址也可以複製保存，之後查詢報名狀態使用。</p>'+
+        cs.map(function(c){var u=esc(REG_URL[c]);return '<div class="reg-url"><b>'+esc(c)+'</b>'+
+          '<a class="btn hot" href="'+u+'" target="_blank" rel="noopener">前往報名網站</a>'+
+          '<div class="url-row"><a class="url" href="'+u+'" target="_blank" rel="noopener">'+u+'</a><button type="button" class="copy" data-copy="'+u+'">複製網址</button></div></div>'}).join('')+'</div>';
     }
     // 所選課程都已用相同 Email 或電話填過：提醒不需重複填寫
     function showDup(d,list){
       btn.disabled=false;btn.textContent='送出意願';
       var one=list.length===1;
       var box=document.createElement('div');box.id='dupMsg';box.className='dup';box.setAttribute('role','alert');
-      box.innerHTML='<b>您已經填過'+(one?'這門課':'所選的課程')+'了，不需要重複填寫</b><p>系統查到相同的'+(d.email&&d.phone?' Email 與電話 ':d.email?' Email ':d.phone?'電話':' Email 或電話 ')+'已有'+esc(names(list))+'的意願紀錄。經濟部公告課程後，將會通知您前往報名網站進行報名（找不到信請看垃圾郵件匣）。</p><p>如需更改資料，或確認不是您本人填寫，請洽朱小姐：02-2332-8558 #355。</p>';
+      box.innerHTML='<b>您已經填過'+(one?'這門課':'所選的課程')+'了，不需要重複填寫</b><p>系統查到相同的'+(d.email&&d.phone?' Email 與電話 ':d.email?' Email ':d.phone?'電話':' Email 或電話 ')+'已有'+esc(names(list))+'的意願紀錄。經濟部公告後會進行徵選，錄取後將另外通知上課（找不到信請看垃圾郵件匣）。</p><p>如需更改資料，或確認不是您本人填寫，請洽朱小姐：02-2332-8558 #355。</p>';
       btn.parentNode.insertBefore(box,btn);
       var go=regGo(list);if(go)box.insertAdjacentHTML('beforeend',go);
       box.scrollIntoView({behavior:'smooth',block:'center'});
     }
     function done(ok,skip){
       var go=regGo(ok.concat(skip)),later=ok.filter(function(b){return !REG_URL[b]});
-      document.getElementById('regCard').innerHTML='<div class="done"><span class="ok-ic" aria-hidden="true">✓</span><h3>感謝您的填寫！</h3><p>我們已收到您對'+esc(names(ok))+'的意願。<b>目前尚未完成報名</b>'+(later.length?'，'+(go?esc(names(later)):'')+'等經濟部公告課程後，將會通知您前往報名網站進行報名':'')+'。</p>'+go+
+      document.getElementById('regCard').innerHTML='<div class="done"><span class="ok-ic" aria-hidden="true">✓</span><h3>感謝您的填寫！</h3><p>我們已收到您對'+esc(names(ok))+'的意願。<b>目前尚未完成報名</b>'+(later.length?'，'+(go?esc(names(later)):'')+'等經濟部公告後會進行徵選，錄取後將另外通知上課':'')+'。</p>'+go+
         (skip.length?'<p>'+esc(names(skip))+'您先前已經填過，這次不重複登記。</p>':'')+
-        '<p>還想填其他課程？<a href="index.html#apply" onclick="location.reload()">再填一次</a></p><p class="mail-tip"><b>📧 確認信已寄到您填寫的 Email</b>'+(ok.length>1?'所有課程合併在同一封信，':'')+'若幾分鐘內沒有收到，請到信箱的「垃圾郵件」或「促銷內容」資料夾找找看，並將寄件者設為「非垃圾郵件」，以免錯過報名通知。</p></div>';
+        '<p>還想填其他課程？<a href="index.html#apply" onclick="location.reload()">再填一次</a></p><p class="mail-tip"><b>📧 確認信已寄到您填寫的 Email</b>'+(ok.length>1?'所有課程合併在同一封信，':'')+'若幾分鐘內沒有收到，請到信箱的「垃圾郵件」或「促銷內容」資料夾找找看，並將寄件者設為「非垃圾郵件」，以免錯過錄取通知。</p></div>';
       document.getElementById('apply').scrollIntoView({behavior:'smooth'});
     }
     // 逐門課送出（一門課一筆資料），已填過的課程略過
@@ -152,7 +158,8 @@
       var ok=[],failed=[];
       todo.reduce(function(p,b){
         return p.then(function(){
-          return RegDB.add({batch:b,mode:mode.value,name:val('name'),email:val('email'),phone:phone,ref:f.ref.value,page:fromPage}).then(function(){ok.push(b)},function(e){
+          return RegDB.add({batch:b,mode:mode.value,name:val('name'),email:val('email'),phone:phone,ref:f.ref.value,page:fromPage,
+            gender:gender.value,birthday:bday,id_no:idNo,address:val('address'),company:company||null,tax_id:taxId||null}).then(function(){ok.push(b)},function(e){
             if(e&&e.message==='DUPLICATE')skip.push(b);else failed.push(b);
           });
         });
@@ -169,6 +176,24 @@
     }
     // 重複填寫由資料庫在送出時擋下（不提供事先查詢，避免被拿來查別人有沒有報名）
     submit(batches,[],{});
+  });
+  // 身分證字號／居留證號（新式：第二碼 8、9）檢查碼
+  function validId(v){
+    if(!/^[A-Z][1289]\d{8}$/.test(v))return false;
+    var n='ABCDEFGHJKLMNPQRSTUVXYWZIO'.indexOf(v[0])+10,sum=Math.floor(n/10)+(n%10)*9;
+    for(var i=1;i<9;i++)sum+=Number(v[i])*(9-i);
+    return (sum+Number(v[9]))%10===0;
+  }
+  function validBday(v){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;
+    var d=new Date(v+'T00:00:00'),y=d.getFullYear();
+    return !isNaN(d)&&y>=1930&&d<new Date();
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('[data-copy]');if(!b)return;
+    var t=b.getAttribute('data-copy');
+    function ok(){b.textContent='已複製';setTimeout(function(){b.textContent='複製網址'},2000)}
+    if(navigator.clipboard)navigator.clipboard.writeText(t).then(ok,function(){prompt('請複製報名網址',t)});else prompt('請複製報名網址',t);
   });
   function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 })();

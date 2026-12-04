@@ -40,7 +40,8 @@ window.RegDB = (function () {
     mode: 'live',
 
     add: function (rec) {
-      var row = { batch: rec.batch, mode: rec.mode, name: rec.name, email: rec.email, phone: rec.phone, ref: rec.ref || null, page: rec.page || null };
+      var row = { batch: rec.batch, mode: rec.mode, name: rec.name, email: rec.email, phone: rec.phone, ref: rec.ref || null, page: rec.page || null,
+        gender: rec.gender, birthday: rec.birthday, id_no: rec.id_no, address: rec.address, company: rec.company, tax_id: rec.tax_id };
       function post(body) {
         return fetch(URL + '/rest/v1/registrations', {
           method: 'POST',
