@@ -51,12 +51,26 @@
 
   var f=document.getElementById('regForm');
 
-  // 依後台設定標示已關閉（額滿）的課程，首頁與課程頁都適用
+  // 依後台設定標示已關閉（額滿）的課程，首頁與課程頁都適用；實體、線上分開開關
+  var MODE_OPEN={};
   document.addEventListener('DOMContentLoaded',function(){
     RegDB.batches().then(function(list){
       var openCount=0;
       list.forEach(function(b){
-        if(b.open){openCount++;return}
+        MODE_OPEN[b.name]={'實體':b.onsite,'線上':b.online};
+        if(b.onsite&&b.online){openCount++;return}
+        if(b.open){
+          // 只關閉其中一種上課方式
+          openCount++;
+          var only=b.onsite?'實體':'線上',shut=b.onsite?'線上':'實體';
+          var c1=document.querySelector('[data-course-card="'+b.name+'"]');
+          if(c1){var fl=c1.querySelector('.full');fl.textContent=shut+'名額已額滿，目前僅開放'+only+'報名';fl.hidden=false}
+          document.querySelectorAll('.head [data-open-badge="'+b.name+'"]').forEach(function(x){x.textContent='僅開放'+only+'報名'});
+          if(!f)return;
+          var in1=f.querySelector('[name=batch][value="'+b.name+'"]');if(!in1)return;
+          var st=in1.closest('label').querySelector('small.st');st.textContent=shut+'已額滿，僅開放'+only+'報名';st.classList.remove('open');st.classList.add('part');
+          return;
+        }
         var c=document.querySelector('[data-course-card="'+b.name+'"]');
         if(c){c.querySelector('.full').hidden=false;var ob=c.querySelector('[data-open-badge]');if(ob)ob.hidden=true}
         document.querySelectorAll('.head [data-open-badge="'+b.name+'"]').forEach(function(x){x.hidden=true});
@@ -95,6 +109,20 @@
     return !msg;
   }
   function val(n){return (f.elements[n].value||'').trim()}
+  // 所選課程中，選定的上課方式已額滿關閉的課程
+  function shutFor(batches,mode){return batches.filter(function(b){return MODE_OPEN[b]&&MODE_OPEN[b][mode]===false})}
+  function modeMsg(batches,mode){
+    var s=shutFor(batches,mode);if(!s.length)return '';
+    var other=mode==='實體'?'線上':'實體',canOther=s.every(function(b){return MODE_OPEN[b][other]});
+    return s.map(function(b){return '「'+b+'」'}).join('、')+mode+'名額已額滿'+(canOther?'，請改選'+other+'，或取消勾選該課程':'，請取消勾選該課程');
+  }
+  // 勾選課程或上課方式時即時提醒
+  f.addEventListener('change',function(e){
+    if(e.target.name!=='batch'&&e.target.name!=='mode')return;
+    var m=f.querySelector('[name=mode]:checked');if(!m)return;
+    var bs=[].map.call(f.querySelectorAll('[name=batch]:checked'),function(x){return x.value});
+    err('mode',modeMsg(bs,m.value));
+  });
 
   f.addEventListener('submit',function(e){
     e.preventDefault();
@@ -106,7 +134,7 @@
     var batches=[].map.call(f.querySelectorAll('[name=batch]:checked'),function(x){return x.value}),mode=f.querySelector('[name=mode]:checked');
     var checks=[
       err('batch',batches.length?'':'請選擇有興趣的課程（可複選）'),
-      err('mode',mode?'':'請選擇上課方式'),
+      err('mode',mode?modeMsg(batches,mode.value):'請選擇上課方式'),
       err('name',val('name')?'':'請填寫姓名'),
       err('gender',gender?'':'請選擇性別'),
       err('birthday',validBday(bday)?'':'請填寫正確的出生年月日（西元）'),

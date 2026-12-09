@@ -213,6 +213,13 @@ h2.sec{margin-top:32px;padding-top:24px;border-top:1px solid var(--line)}
 .bt small{display:block;color:var(--muted);font-size:13px;margin-top:4px}
 .bt.off{border-color:var(--no);border-style:dashed;background:color-mix(in srgb,var(--no) 5%,var(--surface))}
 .bt.off .st{background:color-mix(in srgb,var(--no) 14%,transparent);color:var(--no)}
+.bt{flex-direction:column;align-items:stretch}
+.bt .md{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px}
+.bt .md>b{font-size:15px;margin:0;min-width:2.5em}
+.bt .md .st{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.bt .md.off .st{background:color-mix(in srgb,var(--no) 14%,transparent);color:var(--no)}
+.bt .md .cnt{font-size:14px;color:var(--muted);flex:1}
+.bt .md .cnt input{width:4.5em;padding:2px 6px;font:inherit;margin-left:4px}
 .msg{flex-basis:100%;margin:0;font-size:14px}
 .msg:empty{display:none}
 .msg.ok{color:var(--ok)}
@@ -528,7 +535,7 @@ td.r,th.r{text-align:right;font-family:var(--f-num)}
   <section class="card panel" id="panel-s" role="tabpanel" aria-labelledby="tab-s" hidden>
     <div id="adminSet">
     <h2>課程報名</h2>
-    <p class="hint" style="margin:-6px 0 14px">某門課額滿時按「關閉報名」，表單上該課程會顯示「已額滿，報名已截止」，無法再選。需要時可隨時重新開放。</p>
+    <p class="hint" style="margin:-6px 0 14px">每門課的「實體」「線上」分開開關。報名人數達到名額時會<b>自動關閉</b>該上課方式；也可以隨時手動關閉或重新開放。名額可直接修改，已額滿要再開放時請先調高名額。實體、線上都關閉時，表單上該課程會顯示「已額滿，報名已截止」。</p>
     <div class="batches" id="bList"></div>
     <h2 class="sec">管理員</h2>
     <p class="hint" style="margin:-6px 0 14px">管理員可以登入本後台查看所有報名資料；勾選「接收」的管理員，每有新報名都會收到通知信。新增時請設定一組初始密碼告知對方，對方登入後可按右上角「修改密碼」自行更改。</p>
@@ -867,10 +874,17 @@ td.r,th.r{text-align:right;font-family:var(--f-num)}
   var me='';
   function loadSettings(){
     RegDB.batches().then(function(list){
+      batchList=list;
       $('bList').innerHTML=list.map(function(b){
         var n=regs.filter(function(r){return r.batch===b.name}).length;
-        return '<div class="bt'+(b.open?'':' off')+'"><div><b>'+esc(b.name)+'</b><span class="st">'+(b.open?'報名中':'已關閉（額滿）')+'</span><small>'+('目前填寫 '+n+' 人・實體 '+regs.filter(function(r){return r.batch===b.name&&r.mode==='實體'}).length+'／40'+'、線上 '+regs.filter(function(r){return r.batch===b.name&&r.mode==='線上'}).length+'／60')+'</small></div>'+
-          '<button type="button" class="'+(b.open?'del':'pri')+'" data-batch="'+esc(b.name)+'" data-open="'+(b.open?'0':'1')+'">'+(b.open?'關閉報名':'重新開放')+'</button></div>';
+        if(!b.split)return '<div class="bt off"><div><b>'+esc(b.name)+'</b><small>目前填寫 '+n+' 人。資料庫尚未啟用實體／線上分開開關，請先執行 supabase/migrations/20261209_mode_capacity.sql</small></div></div>';
+        function row(mode,key){
+          var on=b[key==='onsite'?'onsite':'online'],cap=b['cap_'+key],c=regs.filter(function(r){return r.batch===b.name&&r.mode===mode}).length,full=c>=cap,live=on&&!full;
+          return '<div class="md'+(live?'':' off')+'"><b>'+mode+'</b><span class="st">'+(live?'報名中':full?'已額滿・自動關閉':'已關閉')+'</span>'+
+            '<span class="cnt">'+c+'／<label>名額<input type="number" min="0" max="999" value="'+cap+'" data-cap="'+key+'" data-batch="'+esc(b.name)+'" aria-label="'+esc(b.name)+mode+'名額"></label></span>'+
+            '<button type="button" class="'+(live?'del':'pri')+'" data-batch="'+esc(b.name)+'" data-mode="'+key+'" data-open="'+(live?'0':'1')+'">'+(live?'關閉'+mode:'開放'+mode)+'</button></div>';
+        }
+        return '<div class="bt'+(b.open?'':' off')+'"><div><b>'+esc(b.name)+'</b><small>目前填寫 '+n+' 人</small></div>'+row('實體','onsite')+row('線上','online')+'</div>';
       }).join('');
     });
     RegDB.admins().then(function(list){
@@ -880,12 +894,23 @@ td.r,th.r{text-align:right;font-family:var(--f-num)}
       }).join('');
     });
   }
+  var batchList=[];
   $('bList').addEventListener('click',function(e){
-    var b=e.target.closest('[data-batch]');if(!b)return;
-    var open=b.dataset.open==='1',name=b.dataset.batch;
-    if(!confirm(open?'重新開放「'+name+'」報名？':'確定關閉「'+name+'」報名？\n關閉後報名表上該課程會顯示「已額滿」，無法再選。'))return;
+    var b=e.target.closest('button[data-mode]');if(!b)return;
+    var open=b.dataset.open==='1',name=b.dataset.batch,key=b.dataset.mode,mode=key==='onsite'?'實體':'線上';
+    var bt=batchList.filter(function(x){return x.name===name})[0]||{},cap=bt['cap_'+key],c=regs.filter(function(r){return r.batch===name&&r.mode===mode}).length;
+    if(open&&c>=cap){alert('「'+name+'」'+mode+'已有 '+c+' 人報名，名額 '+cap+' 人已滿。\n要再開放，請先把名額調高。');return}
+    if(!confirm(open?'開放「'+name+'」的'+mode+'報名？':'確定關閉「'+name+'」的'+mode+'報名？\n關閉後報名表上該課程將無法選擇'+mode+'。'))return;
     b.disabled=true;
-    RegDB.setBatchOpen(name,open).then(loadSettings,function(){b.disabled=false;alert('更新失敗，請重新整理後再試。')});
+    var p={};p['open_'+key]=open;
+    RegDB.setBatch(name,p).then(loadSettings,function(){b.disabled=false;alert('更新失敗，請重新整理後再試。')});
+  });
+  $('bList').addEventListener('change',function(e){
+    var i=e.target.closest('[data-cap]');if(!i)return;
+    var v=parseInt(i.value,10),key=i.dataset.cap,name=i.dataset.batch;
+    if(!(v>=0&&v<=999)){alert('名額請填 0～999 的數字');loadSettings();return}
+    var p={};p['cap_'+key]=v;i.disabled=true;
+    RegDB.setBatch(name,p).then(loadSettings,function(){alert('更新失敗，請重新整理後再試。');loadSettings()});
   });
   $('aBody').addEventListener('click',function(e){
     var b=e.target.closest('[data-rmadmin]');if(!b)return;

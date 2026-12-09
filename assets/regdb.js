@@ -57,10 +57,10 @@ window.RegDB = (function () {
             delete row.page;
             return post(row).then(function (r2) {
               if (r2.ok) return;
-              return r2.text().then(function (t2) { throw new Error(/DUPLICATE_REGISTRATION/.test(t2) ? 'DUPLICATE' : 'HTTP ' + r2.status) });
+              return r2.text().then(function (t2) { throw new Error(/DUPLICATE_REGISTRATION/.test(t2) ? 'DUPLICATE' : /MODE_CLOSED/.test(t2) ? 'FULL' : 'HTTP ' + r2.status) });
             });
           }
-          throw new Error(/DUPLICATE_REGISTRATION/.test(t) ? 'DUPLICATE' : 'HTTP ' + r.status);
+          throw new Error(/DUPLICATE_REGISTRATION/.test(t) ? 'DUPLICATE' : /MODE_CLOSED/.test(t) ? 'FULL' : 'HTTP ' + r.status);
         });
       });
     },
@@ -76,12 +76,24 @@ window.RegDB = (function () {
     broadcastFailures: function (id) { return client().from('broadcast_recipients').select('email,error').eq('broadcast_id', id).eq('status', 'failed').limit(50).then(ok) },
 
     // 課程報名開關（訪客可讀，只有管理員可改）
+    // 每門課回傳 onsite／online：實體、線上是否開放；cap_onsite／cap_online：名額
+    // 資料庫尚未加上實體／線上欄位時，改用整門課的 open
     batches: function () {
-      return fetch(URL + '/rest/v1/batches?select=name,open&order=sort', { headers: { apikey: KEY, Authorization: 'Bearer ' + KEY } })
-        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json() });
+      function get(cols) {
+        return fetch(URL + '/rest/v1/batches?select=' + cols + '&order=sort', { headers: { apikey: KEY, Authorization: 'Bearer ' + KEY } })
+          .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json() });
+      }
+      return get('name,open,open_onsite,open_online,cap_onsite,cap_online').catch(function () { return get('name,open') }).then(function (list) {
+        return list.map(function (b) {
+          var split = typeof b.open_onsite === 'boolean';
+          return { name: b.name, split: split, onsite: split ? b.open_onsite : b.open, online: split ? b.open_online : b.open,
+            open: split ? (b.open_onsite || b.open_online) : b.open, cap_onsite: b.cap_onsite || 40, cap_online: b.cap_online || 60 };
+        });
+      });
     },
-    setBatchOpen: function (name, open) {
-      return client().from('batches').update({ open: open }).eq('name', name).select('name,open').then(ok).then(function (rows) {
+    // patch 例：{ open_onsite: false } 或 { cap_online: 80 }
+    setBatch: function (name, patch) {
+      return client().from('batches').update(patch).eq('name', name).select('name').then(ok).then(function (rows) {
         if (!rows || !rows.length) throw new Error('沒有權限');
         return rows[0];
       });
