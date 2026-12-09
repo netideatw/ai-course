@@ -59,7 +59,7 @@
         if(b.open){openCount++;return}
         var c=document.querySelector('[data-course-card="'+b.name+'"]');
         if(c){c.querySelector('.full').hidden=false;var ob=c.querySelector('[data-open-badge]');if(ob)ob.hidden=true}
-        if(REG_URL[b.name])document.querySelectorAll('.head [data-open-badge="'+b.name+'"]').forEach(function(x){x.hidden=true});
+        document.querySelectorAll('.head [data-open-badge="'+b.name+'"]').forEach(function(x){x.hidden=true});
         document.querySelectorAll('[data-pick="'+b.name+'"]').forEach(function(x){x.setAttribute('aria-disabled','true');x.textContent='已額滿'});
         if(!f)return;
         var inp=f.querySelector('[name=batch][value="'+b.name+'"]');if(!inp)return;
